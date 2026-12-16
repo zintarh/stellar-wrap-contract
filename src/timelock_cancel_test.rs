@@ -38,7 +38,7 @@ fn test_cancel_removes_id_from_pending_and_operation() {
     env.mock_all_auths();
     setup_with_timelock(&env, &contract_id, &client, &admin, &pubkey);
 
-    let action = TimelockAction::SetWhitelistRoot(root(&env, 11));
+    let action = TimelockAction::SetAdminPubKey(root(&env, 11));
     let id = client.timelock_operation_id(&action);
     let scheduled = client.timelock_schedule(&action);
 
@@ -66,7 +66,7 @@ fn test_cancel_unknown_id_fails() {
     setup_with_timelock(&env, &contract_id, &client, &admin, &pubkey);
 
     // A real op sits in the queue so the failure is about the unknown id.
-    client.timelock_schedule(&TimelockAction::SetWhitelistRoot(root(&env, 21)));
+    client.timelock_schedule(&TimelockAction::SetAdminPubKey(root(&env, 21)));
     client.timelock_cancel(&root(&env, 200));
 }
 
@@ -83,9 +83,9 @@ fn test_cancel_middle_keeps_others_in_order() {
     env.mock_all_auths();
     setup_with_timelock(&env, &contract_id, &client, &admin, &pubkey);
 
-    let a = client.timelock_schedule(&TimelockAction::SetWhitelistRoot(root(&env, 31)));
-    let b = client.timelock_schedule(&TimelockAction::SetWhitelistRoot(root(&env, 32)));
-    let c = client.timelock_schedule(&TimelockAction::SetWhitelistRoot(root(&env, 33)));
+    let a = client.timelock_schedule(&TimelockAction::SetAdminPubKey(root(&env, 31)));
+    let b = client.timelock_schedule(&TimelockAction::SetAdminPubKey(root(&env, 32)));
+    let c = client.timelock_schedule(&TimelockAction::SetAdminPubKey(root(&env, 33)));
 
     assert_eq!(
         client.timelock_pending(),
@@ -112,8 +112,8 @@ fn test_execute_removes_from_pending_list() {
     env.mock_all_auths();
     setup_with_timelock(&env, &contract_id, &client, &admin, &pubkey);
 
-    let scheduled_root = root(&env, 41);
-    let id = client.timelock_schedule(&TimelockAction::SetWhitelistRoot(scheduled_root.clone()));
+    let new_key = root(&env, 41);
+    let id = client.timelock_schedule(&TimelockAction::SetAdminPubKey(new_key.clone()));
 
     assert_eq!(client.timelock_pending(), vec![&env, id.clone()]);
 
@@ -124,7 +124,6 @@ fn test_execute_removes_from_pending_list() {
 
     assert!(client.timelock_pending().is_empty());
     assert!(client.timelock_operation(&id).is_none());
-    assert_eq!(client.get_whitelist_root(), Some(scheduled_root));
 }
 
 /// Executing before the ETA fails with TimelockNotReady (#40).
@@ -140,7 +139,7 @@ fn test_execute_before_eta_fails() {
     env.mock_all_auths();
     setup_with_timelock(&env, &contract_id, &client, &admin, &pubkey);
 
-    let id = client.timelock_schedule(&TimelockAction::SetWhitelistRoot(root(&env, 51)));
+    let id = client.timelock_schedule(&TimelockAction::SetAdminPubKey(root(&env, 51)));
     // ETA not reached.
     client.timelock_execute(&id);
 }
@@ -158,7 +157,7 @@ fn test_reschedule_same_action_after_cancel() {
     setup_with_timelock(&env, &contract_id, &client, &admin, &pubkey);
 
     let before = env.ledger().timestamp();
-    let action = TimelockAction::SetWhitelistRoot(root(&env, 61));
+    let action = TimelockAction::SetAdminPubKey(root(&env, 61));
     let id = client.timelock_schedule(&action);
     let first_op = client.timelock_operation(&id).unwrap();
 
@@ -196,7 +195,7 @@ fn test_cancel_requires_admin_authorization() {
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::AdminPubKey, &pubkey);
         let op = TimelockOperation {
-            action: TimelockAction::SetWhitelistRoot(root(&env, 71)),
+            action: TimelockAction::SetAdminPubKey(root(&env, 71)),
             eta: 0,
             scheduled_at: 0,
         };

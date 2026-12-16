@@ -297,7 +297,6 @@ fn test_pause_allows_documented_entrypoints() {
     // - revoke_wrap:      Admin revocation; must remain available for compliance.
     // - burn_wrap:        User-initiated irreversible burn; must remain available.
     // - set_fee_params:   Admin accounting configuration.
-    // - set_whitelist_root / clear_whitelist_root: Admin whitelist configuration.
     // - enable_timelock / timelock_schedule / timelock_execute / timelock_cancel:
     //                     Timelock operations; must remain available.
     // - set_bridge_relayers / set_chain_status: Admin bridge configuration.
@@ -361,9 +360,6 @@ fn test_pause_allows_documented_entrypoints() {
         scale_step_kib: 1,
         max_fee: 1000,
     });
-
-    // set_whitelist_root — admin whitelist
-    client.set_whitelist_root(&BytesN::from_array(&env, &[1u8; 32]));
 
     // enable_timelock — admin timelock config
     client.enable_timelock(&3600);

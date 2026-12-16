@@ -222,18 +222,6 @@
     "message": "The bridge payload is not valid. Check it and try again."
   },
   {
-    "variant": "MerkleRootNotSet",
-    "code": 38,
-    "actionable": false,
-    "message": "No whitelist root is set."
-  },
-  {
-    "variant": "InvalidMerkleProof",
-    "code": 39,
-    "actionable": true,
-    "message": "This account is not on the whitelist. Ask to be added, or submit a valid whitelist proof."
-  },
-  {
     "variant": "TimelockNotReady",
     "code": 40,
     "actionable": false,
@@ -321,7 +309,7 @@
     "variant": "MerkleProofTooLong",
     "code": 54,
     "actionable": true,
-    "message": "The whitelist proof is too long. Submit a shorter proof."
+    "message": "The merkle proof is too long. Submit a shorter proof."
   },
   {
     "variant": "TimelockOperationExpired",

@@ -72,7 +72,6 @@ describe("contract error catalog", () => {
       "WrapAlreadyExists",
       "InvalidPeriod",
       "Paused",
-      "InvalidMerkleProof",
     ]) {
       const entry = byName.get(name);
       if (!entry) {

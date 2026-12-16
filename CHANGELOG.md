@@ -4,8 +4,20 @@
 
 ### ⚠️ Breaking Changes
 
-<!-- Future breaking interface changes go here. Each entry must include
-     migration notes describing what integrators need to update. -->
+- **Removed on-chain whitelist entrypoints.** `set_whitelist_root`,
+  `clear_whitelist_root`, `get_whitelist_root`, `whitelist_leaf`, and
+  `verify_whitelist` have been removed. The backend Ed25519 signature already
+  gates every mint; the on-chain whitelist was a redundant second gate that
+  nothing called. Integrators that called these entrypoints should remove those
+  calls; no on-chain replacement is needed. The core merkle primitives
+  (`verify_merkle_proof`, `compute_merkle_leaf`, `hash_pair`) remain in
+  `src/merkle.rs` for future campaign or satellite contracts.
+  `TimelockAction::SetWhitelistRoot` is also removed; any scheduled operations
+  of this type should be cancelled before upgrading.
+  See [`docs/whitelist-merkle.md`](docs/whitelist-merkle.md) for the full
+  decision record.
+- **Removed error codes** `MerkleRootNotSet` (38) and `InvalidMerkleProof` (39).
+  `MerkleProofTooLong` (54) is retained.
 
 ### Changed
 

@@ -181,10 +181,8 @@ This section is verified as part of the release process. Every item below is an 
 5. WrapNotFound
 6. InvalidSignature
 7. InvalidDataHash
-8. MerkleRootNotSet
-9. InvalidMerkleProof
-10. MerkleAlreadyClaimed
-11. InvalidMigration
+8. MerkleAlreadyClaimed
+9. InvalidMigration
 
 **Acceptance Criteria:**
 - [x] All error conditions have explicit error codes

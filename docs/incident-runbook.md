@@ -49,7 +49,6 @@ The following entrypoints remain callable while paused because they are needed f
 | `upgrade` / `migrate` | Contract maintenance must be possible |
 | `timelock_schedule` / `timelock_execute` / `timelock_cancel` | Timelock operations must be manageable |
 | `set_bridge_relayer` / `set_bridge_relayers` / `set_chain_status` | Bridge configuration must be fixable |
-| `set_whitelist_root` / `clear_whitelist_root` | Whitelist must be recoverable |
 | `set_fee_params` / `set_transfer_fee` / `clear_transfer_fee` | Fee config must be recoverable |
 | `revoke_wrap` | Admin revocation for compliance |
 | `burn_wrap` | User-initiated irreversible burn |
@@ -74,9 +73,8 @@ If the timelock is **not enabled**, the compromised admin can immediately:
 1. **Rotate the admin** via `update_admin` — hand over control to an address they own.
 2. **Rotate the signing pubkey** via `update_admin_pubkey` — break the existing signature verification so the legitimate admin can no longer mint.
 3. **Upgrade the WASM** via `upgrade` — deploy malicious code.
-4. **Change the whitelist root** via `set_whitelist_root` — open or close allowlists.
-5. **Change bridge relayers** via `set_bridge_relayers` / `set_bridge_relayer` — redirect inbound bridge flows.
-6. **Change fee params** via `set_fee_params` / `set_transfer_fee` — extract value.
+4. **Change bridge relayers** via `set_bridge_relayers` / `set_bridge_relayer` — redirect inbound bridge flows.
+5. **Change fee params** via `set_fee_params` / `set_transfer_fee` — extract value.
 
 ### 2.2 Timelocked actions (if timelock is enabled)
 
@@ -84,10 +82,9 @@ If the timelock **is enabled**, direct `update_admin` and `upgrade` calls are bl
 
 1. **Schedule a malicious admin handover** via `timelock_schedule(SetAdmin(attacker_address))`. The action will execute after the configured delay (minimum 1 hour).
 2. **Schedule a WASM upgrade** via `timelock_schedule(Upgrade(malicious_wasm_hash))`. Same delay.
-3. **Schedule a whitelist root change** via `timelock_schedule(SetWhitelistRoot(...))`.
-4. **Schedule a bridge relayer change** via `timelock_schedule(SetBridgeRelayers(...))`.
-5. **Schedule a timelock delay change** via `timelock_schedule(SetTimelockDelay(shorter_delay))` — shortening the delay speeds up all the above.
-6. **Cancel existing legitimate scheduled operations** via `timelock_cancel(id)` — removing safety nets.
+3. **Schedule a bridge relayer change** via `timelock_schedule(SetBridgeRelayers(...))`.
+4. **Schedule a timelock delay change** via `timelock_schedule(SetTimelockDelay(shorter_delay))` — shortening the delay speeds up all the above.
+5. **Cancel existing legitimate scheduled operations** via `timelock_cancel(id)` — removing safety nets.
 
 The timelock gives observers a window to react, but **it does not prevent a compromised admin from queuing malicious actions**. It only makes them delayed and visible.
 

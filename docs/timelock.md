@@ -74,7 +74,6 @@ something the contract does not already expose:
 | `SetAdmin(address)` | Replaces `Admin`, clears any `PendingAdmin`, emits `("admin", "updated")`. |
 | `SetAdminPubKey(bytes32)` | Rotates the Ed25519 mint-signing key. |
 | `Upgrade(wasm_hash)` | Emits `("upgrade",)` then `update_current_contract_wasm`. |
-| `SetWhitelistRoot(bytes32)` | Publishes a new whitelist merkle root. |
 | `SetTimelockDelay(seconds)` | Changes the delay itself. |
 
 The delay is bounded to `MIN_DELAY` (1 hour) … `MAX_DELAY` (30 days).
@@ -96,7 +95,6 @@ design and are not represented by a `TimelockAction` variant.
 | `propose_admin` / `accept_admin` | Yes | Two-step handover must not bypass the delay. |
 | `cancel_proposed_admin` | No | Clearing a stale handover does not grant access or change ownership. |
 | `upgrade` | Yes | WASM changes need an observable delay. |
-| `set_whitelist_root` / `clear_whitelist_root` | Yes | Whitelist access-control changes need an observable delay. |
 | `TimelockAction::SetAdminPubKey` | Yes | Mint-signing key rotation needs an observable delay; it has no direct entrypoint. |
 | `migrate` | No | No corresponding timelock action exists; retained as a direct admin migration operation. |
 | `set_name` / `set_symbol` | No | No corresponding timelock action exists; retained as direct admin metadata configuration. |
@@ -177,7 +175,6 @@ once, with all of the routes that reach it.
 | Change `Admin` (`update_admin` / `propose_admin`+`accept_admin`) | Yes | Yes (`SetAdmin`) | Yes (`execute_admin_proposal`) | No | Admin direct (immediate) |
 | Rotate mint-signing key (`SetAdminPubKey`) | No | Yes | No | No | Timelock (1h–30d) |
 | Upgrade WASM (`upgrade`) | No | Yes (`Upgrade`) | No | No | Timelock (1h–30d) |
-| Set/clear whitelist root (`set_whitelist_root` / `clear_whitelist_root`) | No | Yes (`SetWhitelistRoot`) | No | No | Timelock (1h–30d) |
 | Change timelock delay (`SetTimelockDelay`) | No | Yes | No | No | Timelock (current delay) |
 | Pause / unpause (`pause` / `unpause`) | Yes | No | No | No | Admin direct (immediate) |
 | Set transfer fee (`set_transfer_fee`) | Yes | No | No | No | Admin direct (immediate) |
@@ -203,8 +200,8 @@ each action is. Two consequences follow directly from the table above:
   effect in the same transaction the admin signs. The timelock does not slow
   them down, because no `TimelockAction` variant exists for them.
 - **Actions with only a timelock route are protected by the delay.** Key
-  rotation, WASM upgrade, whitelist root changes, and delay changes cannot be
-  performed faster than `TimelockDelay` (minimum 1 hour).
+  rotation, WASM upgrades, and delay changes cannot be performed faster than
+  `TimelockDelay` (minimum 1 hour).
 
 ### Actions reachable by more than one route
 

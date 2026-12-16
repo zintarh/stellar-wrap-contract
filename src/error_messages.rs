@@ -86,7 +86,6 @@ fn every_variant_has_a_mapping() {
         "WrapAlreadyExists",
         "InvalidPeriod",
         "Paused",
-        "InvalidMerkleProof",
     ] {
         assert!(
             by_name[name].actionable,

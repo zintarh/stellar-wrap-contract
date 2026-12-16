@@ -224,16 +224,6 @@ been initialized or if no wrap exists for the given user and period.
 | `set_fee_params(params)` | admin |
 | `fee_params()` | — |
 
-### Whitelist (Merkle)
-
-| Entrypoint | Auth |
-| --- | --- |
-| `set_whitelist_root(root)` | admin |
-| `clear_whitelist_root()` | admin |
-| `get_whitelist_root()` | — |
-| `whitelist_leaf(user)` | — |
-| `verify_whitelist(user, proof)` | — |
-
 ### Timelock
 
 | Entrypoint | Auth |
@@ -343,9 +333,8 @@ staked funds can be withdrawn.
 ## Timelock controller
 
 `enable_timelock` is a one-way switch that forces sensitive admin mutations
-(admin handover, signing-key rotation, WASM upgrade, whitelist-root change, and
-delay change) through a `schedule` → wait → `execute` flow with a publicly
-observable delay window.
+(admin handover, signing-key rotation, WASM upgrade, and delay change) through
+a `schedule` → wait → `execute` flow with a publicly observable delay window.
 
 ### Entrypoints
 
@@ -381,42 +370,6 @@ timelock_cancel --id <id>                          # or abort before the ETA
 
 See [docs/timelock.md](docs/timelock.md) for the full architecture and operator
 runbook.
-
-## Whitelist (Merkle)
-
-The contract can gate behaviour on a whitelist of addresses without storing the
-list on-chain. Only a 32-byte merkle root is published; membership is proven
-per-call with a merkle proof.
-
-### Entrypoints
-
-| Entrypoint | Auth | Purpose |
-| --- | --- | --- |
-| `set_whitelist_root(root)` | admin | Publish or replace the root. |
-| `clear_whitelist_root()` | admin | Remove the root, disabling whitelist checks. |
-| `get_whitelist_root()` | — | Current root, or `None`. |
-| `whitelist_leaf(user)` | — | The leaf hash for an address. |
-| `verify_whitelist(user, proof)` | — | `true` if the proof proves membership. |
-
-### Authorization model
-
-- `set_whitelist_root` and `clear_whitelist_root` are **admin-only**.
-- `verify_whitelist` and `whitelist_leaf` are permissionless reads.
-
-### Worked example
-
-```bash
-set_whitelist_root --root <32-byte-root>
-verify_whitelist --user <USER_ADDRESS> --proof '[<sibling-hash>, ...]'
-```
-
-See [docs/whitelist-merkle.md](docs/whitelist-merkle.md) for the leaf encoding,
-tree layout, and proof ordering.
-
-> **Not yet enforced:** the merkle gate (`require_whitelisted`) exists but is
-> **not called** by any mint or transfer entrypoint, so publishing a root
-> currently does not restrict who can mint. It is exposed for future
-> private-mint phases.
 
 ## Batch minting
 
@@ -457,9 +410,6 @@ layout that both single and batch signatures sign.
 The following capabilities exist in the contract but are **not yet wired into the
 mint path**. They are listed so the README does not overstate behaviour:
 
-- **Whitelist gating** — `set_whitelist_root` / `verify_whitelist` and the
-  internal `require_whitelisted` gate exist, but no mint or transfer entrypoint
-  calls them. Publishing a root does not yet restrict who can mint.
 - **Fee collection** — the storage-accounting fee model (`current_fee`,
   `set_fee_params`, `fee_params`) is computed on-chain, but `mint_wrap` does not
   charge it. `transfer_wrap` charges a separate, fixed `set_transfer_fee`

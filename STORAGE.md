@@ -63,7 +63,6 @@ Every variant of the `DataKey` enum is documented below with its assigned storag
 | `MintGuard(Address)` | Temporary | `bool` | Transaction Lifespan | 1 byte | Per-user reentrancy and double-call guard during mint operations. |
 | `StorageBytes` | Instance | `u64` | Contract Instance Lifetime | 8 bytes | Conservative on-chain accounting of persistent storage bytes used. |
 | `FeeParams` | Instance | `FeeParams` | Contract Instance Lifetime | ~32 bytes | Algorithmic storage rent fee function configuration parameters. |
-| `WhitelistRoot` | Instance | `BytesN<32>` | Contract Instance Lifetime | 32 bytes | Merkle root for off-chain allowlist validation. |
 | `TimelockDelay` | Instance | `u64` | Contract Instance Lifetime | 8 bytes | Mandatory delay (seconds) between scheduling and execution. |
 | `TimelockOp(BytesN<32>)` | Persistent | `TimelockOperation` | 1 Year (`6,307,200` ledgers) | ~80 bytes | Scheduled timelock operation record keyed by deterministic op ID. |
 | `TimelockOps` | Persistent | `Vec<BytesN<32>>` | 1 Year (`6,307,200` ledgers) | ≤ `MAX_PENDING_OPERATIONS` × 32 bytes (≤ 2 048 bytes) | List of active timelock operation IDs queued for execution. Capped at `MAX_PENDING_OPERATIONS = 64` to bound size; stored in persistent storage to avoid inflating the instance footprint on every unrelated invocation. |

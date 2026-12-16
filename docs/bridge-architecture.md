@@ -266,7 +266,7 @@ Each privileged function in the contract appears exactly once below, with all of
 - [Admin rotation](admin-rotation.md) — `admin.rs` and `governance.rs`.
 - [Timelock](timelock.md) — `timelock.rs`.
 - [Revoke policy](revoke-policy.md) — `revoke.rs`.
-- [Whitelist merkle](whitelist-merkle.md) — `merkle.rs`.
+- [Whitelist merkle](whitelist-merkle.md) — decision record (feature removed).
 - [Signing payload](signing-payload.md) — `signature.rs`.
 - [Verify data](verify-data.md) — `queries.rs`.
 - [Incident runbook](incident-runbook.md) — operational procedures.

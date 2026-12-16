@@ -224,16 +224,6 @@ fn test_open_paths_succeed_with_timelock() {
     // only verify the call itself succeeds.
     let relayer = Address::generate(&env);
     client.set_bridge_relayer(&relayer);
-
-    // Note: set_whitelist_root should technically fail because it has the guard,
-    // but the issue requested documenting its behavior. We'll document the ones above which are truly open,
-    // and below we'll test set_whitelist_root explicitly failing to show it is indeed guarded.
-    let dummy_root = BytesN::from_array(&env, &[7u8; 32]);
-    let res = client.try_set_whitelist_root(&dummy_root);
-    assert_eq!(
-        ContractError::try_from(res.unwrap_err().unwrap()).unwrap(),
-        ContractError::TimelockRequired
-    );
 }
 
 #[test]
@@ -242,10 +232,6 @@ fn test_direct_paths_succeed_without_timelock() {
     let (client, _admin, _) = setup_contract(&env);
 
     // No timelock enabled yet
-
-    let dummy_root = BytesN::from_array(&env, &[7u8; 32]);
-    client.set_whitelist_root(&dummy_root);
-    assert_eq!(client.get_whitelist_root(), Some(dummy_root));
 
     // NOTE: `upgrade` with an arbitrary wasm hash is deliberately not exercised
     // here — the soroban 27 host rejects a non-existent wasm with
