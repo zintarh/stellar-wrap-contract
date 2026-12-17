@@ -18,6 +18,8 @@ Exit status:
 import pathlib
 import sys
 
+import utils.transport
+import utils.session
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCAN_DIRS = ["src", "tests", "contracts", "fuzz"]
 NEEDLE = "mock_all_auths()"
