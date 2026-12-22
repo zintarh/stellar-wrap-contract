@@ -314,3 +314,391 @@ fn test_get_wrap_summary_after_revoke() {
 
     assert!(client.get_wrap_summary(&user).is_none());
 }
+
+#[test]
+fn test_get_wrap_returns_none_for_nonexistent_user() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let admin = Address::generate(&env);
+    let pubkey = BytesN::from_array(&env, &[1u8; 32]);
+    env.mock_all_auths();
+    client.initialize(&admin, &pubkey);
+
+    let user = Address::generate(&env);
+    assert!(client.get_wrap(&user, &202401).is_none());
+}
+
+#[test]
+fn test_get_wrap_returns_none_for_nonexistent_period() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let signing_key = SigningKey::from_bytes(&[1u8; 32]);
+    let admin_pubkey = BytesN::from_array(&env, &signing_key.verifying_key().to_bytes());
+    let admin = Address::generate(&env);
+    let user = Address::generate(&env);
+
+    env.mock_all_auths();
+    client.initialize(&admin, &admin_pubkey);
+
+    let archetype = symbol_short!("arch");
+    let hash = BytesN::from_array(&env, &[42u8; 32]);
+    let period = 202401u64;
+    let signature = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        period,
+        &archetype,
+        &hash,
+    );
+    client.mint_wrap(&user, &period, &archetype, &hash, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &signature);
+
+    // get_wrap should return None for a different, non-existent period.
+    let nonexistent_period = 202402u64;
+    assert!(client.get_wrap(&user, &nonexistent_period).is_none());
+}
+
+#[test]
+fn test_get_wrap_returns_some_for_existing_wrap() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let signing_key = SigningKey::from_bytes(&[1u8; 32]);
+    let admin_pubkey = BytesN::from_array(&env, &signing_key.verifying_key().to_bytes());
+    let admin = Address::generate(&env);
+    let user = Address::generate(&env);
+
+    env.mock_all_auths();
+    client.initialize(&admin, &admin_pubkey);
+
+    let archetype = symbol_short!("arch");
+    let hash = BytesN::from_array(&env, &[42u8; 32]);
+    let period = 202401u64;
+    let signature = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        period,
+        &archetype,
+        &hash,
+    );
+
+    client.mint_wrap(&user, &period, &archetype, &hash, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &signature);
+
+    let wrap = client.get_wrap(&user, &period).unwrap();
+    assert_eq!(wrap.period, period);
+    assert_eq!(wrap.data_hash, hash);
+}
+
+#[test]
+fn test_get_latest_wrap_single_mint() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let signing_key = SigningKey::from_bytes(&[8u8; 32]);
+    let admin_pubkey = BytesN::from_array(&env, &signing_key.verifying_key().to_bytes());
+    let admin = Address::generate(&env);
+    let user = Address::generate(&env);
+
+    env.mock_all_auths();
+    client.initialize(&admin, &admin_pubkey);
+
+    let hash = BytesN::from_array(&env, &[55u8; 32]);
+    let archetype = symbol_short!("arch");
+    let period = 202501u64;
+
+    let sig = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        period,
+        &archetype,
+        &hash,
+    );
+    client.mint_wrap(&user, &period, &archetype, &hash, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig);
+
+    let latest = client.get_latest_wrap(&user).unwrap();
+    assert_eq!(latest.period, 202501);
+    assert_eq!(latest.data_hash, hash);
+}
+
+#[test]
+fn test_get_latest_wrap_returns_most_recent() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let signing_key = SigningKey::from_bytes(&[9u8; 32]);
+    let admin_pubkey = BytesN::from_array(&env, &signing_key.verifying_key().to_bytes());
+    let admin = Address::generate(&env);
+    let user = Address::generate(&env);
+
+    env.mock_all_auths();
+    client.initialize(&admin, &admin_pubkey);
+
+    let hash1 = BytesN::from_array(&env, &[1u8; 32]);
+    let hash2 = BytesN::from_array(&env, &[2u8; 32]);
+    let archetype = symbol_short!("arch");
+
+    let sig1 = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        202401,
+        &archetype,
+        &hash1,
+    );
+    let sig2 = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        202402,
+        &archetype,
+        &hash2,
+    );
+
+    client.mint_wrap(&user, &202401, &archetype, &hash1, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig1);
+    client.mint_wrap(&user, &202402, &archetype, &hash2, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig2);
+
+    let latest = client.get_latest_wrap(&user).unwrap();
+    assert_eq!(latest.period, 202402);
+    assert_eq!(latest.data_hash, hash2);
+}
+
+#[test]
+fn test_get_latest_wrap_multiple_wraps() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let signing_key = SigningKey::from_bytes(&[40u8; 32]);
+    let admin_pubkey = BytesN::from_array(&env, &signing_key.verifying_key().to_bytes());
+    let admin = Address::generate(&env);
+    let user = Address::generate(&env);
+
+    env.mock_all_auths();
+    client.initialize(&admin, &admin_pubkey);
+
+    let archetype = symbol_short!("arch");
+    let hash1 = BytesN::from_array(&env, &[1u8; 32]);
+    let hash2 = BytesN::from_array(&env, &[2u8; 32]);
+    let hash3 = BytesN::from_array(&env, &[3u8; 32]);
+
+    let sig1 = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        202401,
+        &archetype,
+        &hash1,
+    );
+    let sig2 = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        202402,
+        &archetype,
+        &hash2,
+    );
+    let sig3 = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        202403,
+        &archetype,
+        &hash3,
+    );
+
+    client.mint_wrap(&user, &202401, &archetype, &hash1, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig1);
+    client.mint_wrap(&user, &202402, &archetype, &hash2, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig2);
+    client.mint_wrap(&user, &202403, &archetype, &hash3, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig3);
+
+    let latest = client.get_latest_wrap(&user).unwrap();
+    assert_eq!(latest.period, 202403);
+    assert_eq!(latest.data_hash, hash3);
+}
+
+#[test]
+fn test_get_wrap_nonexistent_user_returns_none() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let signing_key = SigningKey::from_bytes(&[1u8; 32]);
+    let admin_pubkey = BytesN::from_array(&env, &signing_key.verifying_key().to_bytes());
+    let admin = Address::generate(&env);
+
+    env.mock_all_auths();
+    client.initialize(&admin, &admin_pubkey);
+
+    let nonexistent_user = Address::generate(&env);
+    assert!(client.get_wrap(&nonexistent_user, &202401).is_none());
+    assert!(client.get_latest_wrap(&nonexistent_user).is_none());
+}
+
+#[test]
+fn test_get_all_wraps_for_user_returns_all_wraps() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let signing_key = SigningKey::from_bytes(&[31u8; 32]);
+    let admin_pubkey = BytesN::from_array(&env, &signing_key.verifying_key().to_bytes());
+    let admin = Address::generate(&env);
+    let user = Address::generate(&env);
+
+    env.mock_all_auths();
+    client.initialize(&admin, &admin_pubkey);
+
+    let archetype = symbol_short!("arch");
+    let hash = BytesN::from_array(&env, &[1u8; 32]);
+    let period1 = 202401u64;
+    let period2 = 202402u64;
+
+    let sig1 = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        period1,
+        &archetype,
+        &hash,
+    );
+    let sig2 = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        period2,
+        &archetype,
+        &hash,
+    );
+
+    client.mint_wrap(&user, &period1, &archetype, &hash, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig1);
+    client.mint_wrap(&user, &period2, &archetype, &hash, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig2);
+
+    let wraps = client.get_all_wraps_for_user(&user);
+    assert_eq!(wraps.len(), 2);
+    assert_eq!(wraps.get(0).unwrap().period, period1);
+    assert_eq!(wraps.get(1).unwrap().period, period2);
+}
+
+#[test]
+fn test_get_all_wraps_for_user_empty_for_no_wraps() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let admin = Address::generate(&env);
+    let pubkey = BytesN::from_array(&env, &[1u8; 32]);
+    env.mock_all_auths();
+    client.initialize(&admin, &pubkey);
+
+    let user = Address::generate(&env);
+    let wraps = client.get_all_wraps_for_user(&user);
+    assert_eq!(wraps.len(), 0);
+}
+
+#[test]
+fn test_get_all_wraps_for_user_single_wrap() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let signing_key = SigningKey::from_bytes(&[32u8; 32]);
+    let admin_pubkey = BytesN::from_array(&env, &signing_key.verifying_key().to_bytes());
+    let admin = Address::generate(&env);
+    let user = Address::generate(&env);
+
+    env.mock_all_auths();
+    client.initialize(&admin, &admin_pubkey);
+
+    let archetype = symbol_short!("arch");
+    let hash = BytesN::from_array(&env, &[1u8; 32]);
+    let period = 202401u64;
+    let sig = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user,
+        period,
+        &archetype,
+        &hash,
+    );
+    client.mint_wrap(&user, &period, &archetype, &hash, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig);
+
+    let wraps = client.get_all_wraps_for_user(&user);
+    assert_eq!(wraps.len(), 1);
+    assert_eq!(wraps.get(0).unwrap().period, period);
+}
+
+#[test]
+fn test_get_all_wraps_for_user_independent_per_user() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+
+    let signing_key = SigningKey::from_bytes(&[33u8; 32]);
+    let admin_pubkey = BytesN::from_array(&env, &signing_key.verifying_key().to_bytes());
+    let admin = Address::generate(&env);
+    let user_a = Address::generate(&env);
+    let user_b = Address::generate(&env);
+
+    env.mock_all_auths();
+    client.initialize(&admin, &admin_pubkey);
+
+    let archetype = symbol_short!("arch");
+    let hash = BytesN::from_array(&env, &[1u8; 32]);
+
+    let sig_a1 = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user_a,
+        202401,
+        &archetype,
+        &hash,
+    );
+    let sig_a2 = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user_a,
+        202402,
+        &archetype,
+        &hash,
+    );
+    let sig_b1 = crate::test_utils::sign_payload(
+        &env,
+        &signing_key,
+        &contract_id,
+        &user_b,
+        202401,
+        &archetype,
+        &hash,
+    );
+
+    client.mint_wrap(&user_a, &202401, &archetype, &hash, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig_a1);
+    client.mint_wrap(&user_a, &202402, &archetype, &hash, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig_a2);
+    client.mint_wrap(&user_b, &202401, &archetype, &hash, &crate::mint::CURRENT_PAYLOAD_VERSION, &u64::MAX, &sig_b1);
+
+    let wraps_a = client.get_all_wraps_for_user(&user_a);
+    let wraps_b = client.get_all_wraps_for_user(&user_b);
+
+    assert_eq!(wraps_a.len(), 2);
+    assert_eq!(wraps_b.len(), 1);
+}
