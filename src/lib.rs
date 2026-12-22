@@ -1048,9 +1048,17 @@ mod storage_invariants_test;
 #[cfg(test)]
 mod storage_cost_test;
 #[cfg(test)]
-mod test;
+mod burn_test;
+#[cfg(test)]
+mod migration_test;
+#[cfg(test)]
+mod mint_test;
+#[cfg(test)]
+mod stress_test;
 #[cfg(test)]
 mod test_utils;
+#[cfg(test)]
+mod verify_data_test;
 #[cfg(test)]
 mod test_vectors;
 #[cfg(test)]
