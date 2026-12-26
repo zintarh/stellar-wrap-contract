@@ -6,7 +6,7 @@ use ed25519_dalek::SigningKey;
 use soroban_sdk::{symbol_short, testutils::Address as _, Address, BytesN, Env};
 use std::string::ToString;
 
-use crate::{test_utils::sign_payload, StellarWrapContract, StellarWrapContractClient};
+use crate::{test_utils::sign_payload, DataKey, StellarWrapContract, StellarWrapContractClient};
 
 #[test]
 fn test_has_wrap_agrees_with_get_wrap() {
@@ -174,6 +174,24 @@ fn test_health() {
 }
 
 // ── get_wrap_summary tests ─────────────────────────────────────────
+
+#[test]
+fn test_get_wrap_summary_returns_none_for_stale_period_index() {
+    let env = Env::default();
+    let contract_id = env.register(StellarWrapContract, ());
+    let client = StellarWrapContractClient::new(&env, &contract_id);
+    let user = Address::generate(&env);
+
+    // Simulate an expired/archived record whose period remains in the index.
+    let stale_periods = soroban_sdk::Vec::from_array(&env, [202401u64, 202402u64]);
+    env.as_contract(&contract_id, || {
+        env.storage()
+            .persistent()
+            .set(&DataKey::WrapPeriods(user.clone()), &stale_periods);
+    });
+
+    assert!(client.get_wrap_summary(&user).is_none());
+}
 
 #[test]
 fn test_get_wrap_summary_after_one_mint() {

@@ -225,6 +225,7 @@ pub(crate) fn get_wrap_summary(e: Env, user: Address) -> Option<WrapSummary> {
     }
 
     let mut total_wraps: u32 = 0;
+    let mut active_periods: Vec<u64> = Vec::new(&e);
     let mut archetypes: Vec<Symbol> = Vec::new(&e);
     let mut first_period: u64 = u64::MAX;
     let mut latest_period: u64 = 0;
@@ -237,6 +238,7 @@ pub(crate) fn get_wrap_summary(e: Env, user: Address) -> Option<WrapSummary> {
                 .get::<_, WrapRecord>(&DataKey::Wrap(user.clone(), period))
             {
                 total_wraps += 1;
+                active_periods.push_back(period);
 
                 if period < first_period {
                     first_period = period;
@@ -258,7 +260,7 @@ pub(crate) fn get_wrap_summary(e: Env, user: Address) -> Option<WrapSummary> {
 
     Some(WrapSummary {
         total_wraps,
-        periods,
+        periods: active_periods,
         archetypes,
         first_period,
         latest_period,
